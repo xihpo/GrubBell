@@ -1,0 +1,14 @@
+{
+  "name": "grubbell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GrubBell prototype: campus canteen pre-order and pickup simulator (customer, vendor, admin apps on one shared state).",
+  "scripts": {
+    "start": "node server.js",
+    "build:single": "node build-single.js"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "socket.io": "^4.8.4"
+  }
+}

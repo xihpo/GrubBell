@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Open GrubBell in Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "file": "${workspaceFolder}/pages/index.html"
+    },
+    {
+      "name": "Open GrubBell in Edge",
+      "type": "msedge",
+      "request": "launch",
+      "file": "${workspaceFolder}/pages/index.html"
+    }
+  ]
+}

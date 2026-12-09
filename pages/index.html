@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrubBell</title>
+<meta name="description" content="GrubBell prototype: campus canteen pre-order and pickup simulator with customer, vendor and admin apps on one shared simulated database.">
+<link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/images/app-icon.png">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img class="logo-img" src="../assets/images/grubbell-logo.svg" width="40" height="40" alt=""><span><b>GrubBell</b><small>Order. Pay. Track. Pick up.</small></span></div>
+  <nav class="vtabs" aria-label="Simulator views">
+    <button class="vtab" data-sh="view" data-k="live"><span id="ic-live"></span><span>Live view</span></button>
+    <button class="vtab" data-sh="view" data-k="customer"><span id="ic-cust"></span><span>Customer</span></button>
+    <button class="vtab" data-sh="view" data-k="vendor"><span id="ic-vend"></span><span>Vendor</span></button>
+    <button class="vtab" data-sh="view" data-k="admin"><span id="ic-adm"></span><span>Admin</span></button>
+    <button class="vtab" data-sh="view" data-k="database"><span id="ic-db"></span><span>Database</span></button>
+    <button class="vtab" data-sh="view" data-k="tests"><span id="ic-test"></span><span>Tests</span></button>
+  </nav>
+  <div class="topr"><div id="clock"></div><button class="btn sm ghost" data-sh="reset">Reset data</button></div>
+</header>
+<div class="simnote"><span><b>Prototype simulation.</b> Sample campus data · payments are simulated, no real money or accounts.</span><span id="storage-note"></span></div>
+<main id="view"><p style="padding:40px;text-align:center">Loading GrubBell…</p></main>
+<div id="parking"><div id="host-customer"></div><div id="host-vendor"></div><div id="host-admin"></div></div>
+<div id="flash" role="status"></div>
+<script src="../js/table-labels.js"></script>
+<script src="../js/util.js"></script>
+<script src="../js/backend.js"></script>
+<script src="../js/seed.js"></script>
+<script src="../js/scenarios.js"></script>
+<script src="../js/ui-core.js"></script>
+<script src="../js/customer.js"></script>
+<script src="../js/vendor.js"></script>
+<script src="../js/admin.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="../js/sync.js"></script>
+<script src="../js/shell.js"></script>
+<script src="../js/boot.js"></script>
+</body>
+</html>
