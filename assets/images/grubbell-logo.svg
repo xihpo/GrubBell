@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>GrubBell</title>
+  <rect x="8" y="46" width="48" height="9" rx="4.5" fill="#2A1E16"/>
+  <path d="M12 46a20 20 0 0 1 40 0Z" fill="#FFC531"/>
+  <path d="M12 46a20 20 0 0 1 40 0h-6a16 16 0 0 0-28 0Z" fill="#F2A900"/>
+  <path d="M20 37a13 13 0 0 1 8-8" stroke="#FFE7A3" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M32 26V18" stroke="#2A1E16" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M26.5 9v5.5a5.5 5.5 0 0 0 11 0V9M32 9v7" stroke="#2A1E16" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>
