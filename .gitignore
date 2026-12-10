@@ -1,4 +1,4 @@
 node_modules/
 grubbell.db
-grubbell.db-wal
 grubbell.db-shm
+grubbell.db-wal

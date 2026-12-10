@@ -2,7 +2,8 @@
    Serves the site as static files, keeps the shared state in SQLite
    (grubbell.db: one table per app table, each row id + JSON; orders also get
    real columns so a SQL query can be shown live), and relays every tx()
-   commit between laptops over Socket.IO. Highest version wins.
+   commit between laptops over Socket.IO. The server is the authority: every
+   accepted push gets a new monotonic rev, broadcast to ALL clients.
    Run: npm start  (Node 22.5+; uses the built-in node:sqlite) */
 'use strict';
 const path = require('node:path');
@@ -22,6 +23,8 @@ const DB_FILE = path.join(ROOT, 'grubbell.db');
 
 /* ---------- app tables (must match GB.TABLE_INFO in js/backend.js) ---------- */
 const TABLES = ['roles', 'users', 'customerProfiles', 'vendorProfiles', 'vendorApplications', 'vendorStaff', 'productCategories', 'products', 'inventoryAdjustments', 'stockReservations', 'shoppingCarts', 'orders', 'orderItems', 'orderStatusHistory', 'pickupSchedules', 'pickupReservations', 'payments', 'transactions', 'refundRequests', 'refundRecords', 'supportTickets', 'supportMessages', 'notifications', 'customerRatings', 'promotions', 'loyaltyRewards', 'favorites', 'salesReports', 'auditLogs', 'settings'];
+
+let rev = 1; // server authority: monotonic, bumped on every accepted push/reset (persisted, loaded in loadState)
 
 const db = new Database(DB_FILE);
 db.exec('PRAGMA journal_mode = WAL;');
@@ -46,6 +49,8 @@ defineTables();
 /* ---------- seed on first run: load the browser seed code and run GB.seed() ---------- */
 function loadState() {
   const row = db.prepare(`SELECT v FROM meta WHERE k = 'state'`).get();
+  const revRow = db.prepare(`SELECT v FROM meta WHERE k = 'rev'`).get();
+  if (revRow) rev = +revRow.v || 1; // rev survives restarts so reconnecting clients stay in sync
   if (row) { try { return JSON.parse(row.v); } catch (e) { console.error('grubbell.db state unreadable, reseeding:', e.message); } }
   console.log('First run: seeding grubbell.db from GB.seed()…');
   const G = globalThis;
@@ -57,7 +62,8 @@ function loadState() {
   return state;
 }
 
-function saveState(state) {
+function saveState(state, withRev) {
+  if (withRev) { try { db.prepare(`INSERT OR REPLACE INTO meta (k, v) VALUES ('rev', ?)`).run(String(withRev)); } catch (e) { } }
   const tx = db.exec('BEGIN');
   try {
     for (const t of TABLES) {
@@ -95,35 +101,38 @@ app.use(express.static(ROOT, { index: 'pages/index.html', extensions: ['html'] }
 const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 12e6 }); // full state JSON fits
 
-let currentVersion = state.meta ? state.meta.version : 0;
-
 io.on('connection', (sock) => {
-  sock.emit('state', { state, version: currentVersion });
-  sock.on('hello', (x, ack) => { if (typeof ack === 'function') ack({ state, version: currentVersion }); });
+  sock.emit('state', { state, rev });
+  sock.on('hello', (x, ack) => { if (typeof ack === 'function') ack({ state, rev }); });
   sock.on('push', (msg, ack) => {
     const s = msg && msg.state;
-    if (!s || !s.meta || typeof s.meta.version !== 'number') { if (typeof ack === 'function') ack({ ok: false }); return; }
-    if (s.meta.schema !== (state.meta && state.meta.schema)) { if (typeof ack === 'function') ack({ ok: false }); return; }
-    if (s.meta.version <= currentVersion) { // stale or equal: server state is authoritative, send it back
-      if (typeof ack === 'function') ack({ ok: false, state, version: currentVersion });
+    if (!s || !s.meta || typeof s.meta.version !== 'number') { if (typeof ack === 'function') ack({ ok: false, rev }); return; }
+    if (s.meta.schema !== (state.meta && state.meta.schema)) { if (typeof ack === 'function') ack({ ok: false, rev }); return; }
+    // Server is the authority: always accept the newest push we haven't seen,
+    // assign the next rev, and broadcast {state, rev} to ALL clients (the
+    // sender too — it just adopted its own state, cheap and keeps everyone
+    // on the same rev).
+    if (s === state || JSON.stringify(s) === JSON.stringify(state)) { // no-op re-push (tick etc.)
+      if (typeof ack === 'function') ack({ ok: true, rev, noop: true });
       return;
     }
-    state = s; currentVersion = s.meta.version;
-    try { saveState(state); } catch (e) { console.error('SQLite save failed:', e.message); }
-    sock.broadcast.emit('state', { state, version: currentVersion });
-    if (typeof ack === 'function') ack({ ok: true, version: currentVersion });
+    state = s; rev++;
+    try { saveState(state, rev); } catch (e) { console.error("SQLite save failed:", e.message); }
+    console.log('pushed rev', rev); // debug: accepted a client push
+    io.emit('state', { state, rev });
+    if (typeof ack === 'function') ack({ ok: true, rev });
   });
+  sock.on('poll', (x, ack) => { if (typeof ack === 'function') ack({ rev }); }); // cheap safety-net check
   sock.on('reset', (x, ack) => {
     // Re-seed on the server using the browser seed (same as first run).
     const G = globalThis;
     require(path.join(ROOT, 'js', 'backend.js'));
     require(path.join(ROOT, 'js', 'seed.js'));
     state = G.GB.seed();
-    state.meta.version = currentVersion + 1; // must beat every laptop's local version
-    currentVersion = state.meta.version;
-    try { saveState(state); } catch (e) { console.error('SQLite save failed:', e.message); }
-    io.emit('reset', { state, version: currentVersion });
-    if (typeof ack === 'function') ack({ ok: true, version: currentVersion });
+    rev++;
+    try { saveState(state, rev); } catch (e) { console.error("SQLite save failed:", e.message); }
+    io.emit('reset', { state, rev });
+    if (typeof ack === 'function') ack({ ok: true, rev });
   });
 });
 

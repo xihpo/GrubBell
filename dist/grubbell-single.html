@@ -785,7 +785,7 @@ new MutationObserver(() => {
     tick() { if (!S) return; const t = clock.now(); if (S.orders.some((o) => o.status === 'pending_payment' && (byId('payments', o.paymentId) || {}).holdUntil < t)) tx(() => {}); },
     reset() { S = GB.seed(); S.meta.version = Math.max(storedVersion(), 0) + 1; persist(); emit(false); },
     /* Sync bridge: replace state without re-seeding (server already has the new state). */
-    resetFrom(s) { S = s; persist(); emit(false); },
+    resetFrom(s) { S = s; persist(); emit(true); },
     on(f) { listeners.push(f); return () => { listeners = listeners.filter((x) => x !== f); }; },
     tx,
     /* Run fn against a throwaway copy of the data (used by the test runner). */
